@@ -142,3 +142,27 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+# ---------------------------------------------------------------
+# تنظیمات REST framework و JWT
+# ---------------------------------------------------------------
+from datetime import timedelta
+
+REST_FRAMEWORK = {
+    # به Django می‌گوید کاربر را از روی توکن JWT توی هدر Authorization تشخیص بده
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ),
+    # پیش‌فرض: هر آدرس فقط برای کاربر واردشده باز است.
+    # جاهایی که باید عمومی باشند (مثل ثبت‌نام) خودشان AllowAny می‌گذارند
+    "DEFAULT_PERMISSION_CLASSES": (
+        "rest_framework.permissions.IsAuthenticated",
+    ),
+}
+
+SIMPLE_JWT = {
+    # توکن access عمر کوتاه دارد تا اگر دزدیده شد، زود از کار بیفتد
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
+    # توکن refresh عمر بلند دارد تا کاربر مجبور نباشد هر نیم‌ساعت رمز بزند
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+}
