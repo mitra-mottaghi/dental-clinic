@@ -4,10 +4,15 @@ from django.contrib import admin
 from django.urls import include, path
 
 urlpatterns = [
-    # پنل مدیریت جنگو که قبلاً باهاش کار کردیم
+    # پنل مدیریت جنگو
     path("admin/", admin.site.urls),
 
-    # همه‌ی آدرس‌های accounts/urls.py با پیشوند api/auth/ شروع می‌شن.
-    # مثلاً register/ می‌شود: /api/auth/register/
+    # ثبت‌نام، ورود و اطلاعات کاربر: /api/auth/register/ و ...
     path("api/auth/", include("accounts.urls")),
+
+    # لیست خدمات و دکترها: /api/services/ و /api/doctors/
+    path("api/", include("clinic.urls")),
+
+    # ساعت‌های خالی و نوبت‌ها: /api/slots/ و /api/appointments/
+    path("api/", include("appointments.urls")),
 ]
