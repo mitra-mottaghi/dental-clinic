@@ -1,0 +1,58 @@
+# docker compose خودش فایل .env کنار همین فایل را می‌خواند
+# و مقدارهای ${...} پایین را از آن پر می‌کند.
+services:
+  db:
+    # همان ایمیج PostgreSQL که دانلود کردیم
+    image: postgres:17-alpine
+
+    # این سه متغیر را خود PostgreSQL موقع اولین اجرا می‌خواند
+    # و دیتابیس و کاربر را با همین مشخصات می‌سازد
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+
+    # volume یعنی داده‌ها بیرون از کانتینر ذخیره می‌شوند
+    # تا با پاک شدن یا ساخته شدن دوباره‌ی کانتینر، دیتابیس از بین نرود
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+    # فقط از خود لپ‌تاپ می‌شود به دیتابیس وصل شد (127.0.0.1)، نه از شبکه
+    ports:
+      - "127.0.0.1:5432:5432"
+
+    # هر ۵ ثانیه چک می‌کند PostgreSQL آماده‌ی پذیرش اتصال هست یا نه
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    # ایمیج را از روی Dockerfile داخل پوشه‌ی backend می‌سازد
+    build: ./backend
+
+    # داخل شبکه‌ی Docker، دیتابیس با اسم سرویسش (db) پیدا می‌شود
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY}
+      DEBUG: ${DEBUG}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS}
+
+    # اول جدول‌های دیتابیس را می‌سازد/به‌روز می‌کند، بعد سرور را بالا می‌آورد
+    command: sh -c "python manage.py migrate && gunicorn config.wsgi:application --bind 0.0.0.0:8000"
+
+    # صبر می‌کند تا دیتابیس healthy شود، بعد شروع می‌کند
+    depends_on:
+      db:
+        condition: service_healthy
+
+    # از مرورگر لپ‌تاپ روی آدرس 127.0.0.1:8000 در دسترس است
+    ports:
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  pgdata:
