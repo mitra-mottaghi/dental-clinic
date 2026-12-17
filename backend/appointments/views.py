@@ -1,7 +1,19 @@
 from datetime import date
 
 from django.shortcuts import get_object_or_404
-from rest_framework import generics, permissions
+
+# ابزارهای drf-spectacular برای نوشتن مستندات:
+# extend_schema: توضیح، پارامتر و نمونه‌ی جواب یک آدرس را مشخص می‌کند
+# extend_schema_view: همین کار را برای چند متد (GET و POST) یک ویو انجام می‌دهد
+# inline_serializer: شکل JSON جواب را توصیف می‌کند، بدون ساختن کلاس جدا
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import (
+    OpenApiParameter,
+    extend_schema,
+    extend_schema_view,
+    inline_serializer,
+)
+from rest_framework import generics, permissions, serializers
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -23,6 +35,51 @@ class AvailableSlotsView(APIView):
     # دیدن ساعت‌های خالی اطلاعات شخصی ندارد، پس برای همه باز است
     permission_classes = [permissions.AllowAny]
 
+    # این دکوراتور فقط مستندات Swagger را می‌سازد و روی رفتار ویو اثری ندارد
+    @extend_schema(
+        summary="ساعت‌های خالی یک دکتر",
+        description=(
+            "ساعت‌های شروع خالی یک دکتر را برای یک خدمت در یک روز برمی‌گرداند. "
+            "ساعت‌های رزروشده، نوبت‌های لغوشده‌نشده، ساعت‌های گذشته و خارج از ساعت کاری "
+            "حذف می‌شوند. تاریخ باید میلادی باشد. مقدار start را موقع ثبت نوبت "
+            "به‌عنوان start_at بفرستید."
+        ),
+        parameters=[
+            OpenApiParameter(
+                "doctor", OpenApiTypes.INT, OpenApiParameter.QUERY,
+                required=True, description="شناسه‌ی دکتر (از /api/doctors/)",
+            ),
+            OpenApiParameter(
+                "service", OpenApiTypes.INT, OpenApiParameter.QUERY,
+                required=True, description="شناسه‌ی خدمت (از /api/services/)",
+            ),
+            OpenApiParameter(
+                "date", OpenApiTypes.DATE, OpenApiParameter.QUERY,
+                required=True, description="تاریخ میلادی به شکل YYYY-MM-DD",
+            ),
+        ],
+        # شکل JSON جواب موفق
+        responses={
+            200: inline_serializer(
+                name="AvailableSlotsResponse",
+                fields={
+                    "date": serializers.DateField(),
+                    "doctor": serializers.IntegerField(),
+                    "service": serializers.IntegerField(),
+                    "slots": inline_serializer(
+                        name="Slot",
+                        many=True,
+                        fields={
+                            "start": serializers.DateTimeField(),
+                            "label": serializers.CharField(),
+                        },
+                    ),
+                },
+            ),
+            400: OpenApiTypes.OBJECT,
+            404: OpenApiTypes.OBJECT,
+        },
+    )
     def get(self, request):
         # پارامترهای آدرس را می‌خوانیم
         doctor_id = request.query_params.get("doctor")
@@ -70,6 +127,21 @@ class AvailableSlotsView(APIView):
         )
 
 
+# مستندات دو متد این ویو را جدا می‌نویسیم: get برای لیست و post برای ثبت
+@extend_schema_view(
+    get=extend_schema(
+        summary="نوبت‌های من",
+        description="فهرست نوبت‌های کاربر واردشده، از جدید به قدیم. هر کاربر فقط نوبت‌های خودش را می‌بیند.",
+    ),
+    post=extend_schema(
+        summary="ثبت نوبت جدید",
+        description=(
+            "فقط بیمار می‌تواند نوبت بگیرد. start_at باید دقیقاً یکی از ساعت‌های "
+            "برگشتی /api/slots/ باشد. اگر ساعت پر، گذشته یا خارج از ساعت کاری باشد، "
+            "خطای ۴۰۰ برمی‌گردد. کاربر غیر بیمار خطای ۴۰۳ می‌گیرد."
+        ),
+    ),
+)
 class AppointmentListCreateView(generics.ListCreateAPIView):
     """
     GET  /api/appointments/ ← نوبت‌های خودِ کاربر واردشده
