@@ -2,10 +2,7 @@ from datetime import date
 
 from django.shortcuts import get_object_or_404
 
-# ابزارهای drf-spectacular برای نوشتن مستندات:
-# extend_schema: توضیح، پارامتر و نمونه‌ی جواب یک آدرس را مشخص می‌کند
-# extend_schema_view: همین کار را برای چند متد (GET و POST) یک ویو انجام می‌دهد
-# inline_serializer: شکل JSON جواب را توصیف می‌کند، بدون ساختن کلاس جدا
+# ابزارهای drf-spectacular برای نوشتن مستندات Swagger
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import (
     OpenApiParameter,
@@ -22,8 +19,8 @@ from accounts.models import User
 from clinic.models import Doctor, Service
 
 from .models import Appointment
-from .serializers import AppointmentSerializer
-from .services import get_available_slots
+from .serializers import AppointmentSerializer, RescheduleSerializer
+from .services import cancel_appointment, get_available_slots, reschedule_appointment
 
 
 class AvailableSlotsView(APIView):
@@ -40,7 +37,7 @@ class AvailableSlotsView(APIView):
         summary="ساعت‌های خالی یک دکتر",
         description=(
             "ساعت‌های شروع خالی یک دکتر را برای یک خدمت در یک روز برمی‌گرداند. "
-            "ساعت‌های رزروشده، نوبت‌های لغوشده‌نشده، ساعت‌های گذشته و خارج از ساعت کاری "
+            "ساعت‌های رزروشده، ساعت‌های گذشته و خارج از ساعت کاری "
             "حذف می‌شوند. تاریخ باید میلادی باشد. مقدار start را موقع ثبت نوبت "
             "به‌عنوان start_at بفرستید."
         ),
@@ -94,7 +91,6 @@ class AvailableSlotsView(APIView):
             )
 
         # تبدیل متن به عدد و تاریخ؛ اگر فرمت اشتباه باشد خطای ۴۰۰ می‌دهیم.
-        # تاریخ باید میلادی و به شکل YYYY-MM-DD باشد
         try:
             doctor_id = int(doctor_id)
             service_id = int(service_id)
@@ -164,3 +160,54 @@ class AppointmentListCreateView(generics.ListCreateAPIView):
         if request.user.role != User.Role.PATIENT:
             raise PermissionDenied("فقط بیماران می‌توانند نوبت بگیرند.")
         return super().create(request, *args, **kwargs)
+
+
+class AppointmentCancelView(APIView):
+    """POST /api/appointments/<id>/cancel/ ← لغو نوبت"""
+
+    # دسترسی: فقط کاربر واردشده (تنظیم پیش‌فرض پروژه)
+
+    @extend_schema(
+        summary="لغو نوبت",
+        description=(
+            "نوبت خودِ بیمار را لغو می‌کند. فقط نوبت‌های در انتظار یا تأییدشده "
+            "و فقط تا ۲ ساعت قبل از شروع قابل لغو هستند."
+        ),
+        request=None,
+        responses={200: AppointmentSerializer, 400: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+    )
+    def post(self, request, pk):
+        # نوبت باید مال همین کاربر باشد؛ نوبت دیگران ۴۰۴ می‌دهد (نه ۴۰۳)
+        # تا کسی نتواند حدس بزند چه شماره‌هایی وجود دارند
+        appointment = get_object_or_404(Appointment, pk=pk, patient=request.user)
+
+        # قانون‌های لغو (وضعیت و مهلت ۲ ساعته) داخل این تابع چک می‌شوند
+        appointment = cancel_appointment(appointment)
+        return Response(AppointmentSerializer(appointment).data)
+
+
+class AppointmentRescheduleView(APIView):
+    """POST /api/appointments/<id>/reschedule/ ← انتقال نوبت به ساعت دیگر"""
+
+    @extend_schema(
+        summary="تغییر ساعت نوبت",
+        description=(
+            "نوبت را به یک ساعت خالی دیگر (همان دکتر و همان خدمت) منتقل می‌کند. "
+            "start_at باید یکی از ساعت‌های برگشتی /api/slots/ باشد. "
+            "فقط تا ۲ ساعت قبل از شروع نوبت فعلی ممکن است."
+        ),
+        request=RescheduleSerializer,
+        responses={200: AppointmentSerializer, 400: OpenApiTypes.OBJECT, 404: OpenApiTypes.OBJECT},
+    )
+    def post(self, request, pk):
+        appointment = get_object_or_404(Appointment, pk=pk, patient=request.user)
+
+        # اعتبارسنجی بدنه‌ی درخواست: باید start_at معتبر باشد
+        serializer = RescheduleSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        # قانون‌های تغییر (مهلت، ساعت خالی، تداخل) داخل این تابع چک می‌شوند
+        appointment = reschedule_appointment(
+            appointment, serializer.validated_data["start_at"]
+        )
+        return Response(AppointmentSerializer(appointment).data)

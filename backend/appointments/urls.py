@@ -1,6 +1,11 @@
 from django.urls import path
 
-from .views import AppointmentListCreateView, AvailableSlotsView
+from .views import (
+    AppointmentCancelView,
+    AppointmentListCreateView,
+    AppointmentRescheduleView,
+    AvailableSlotsView,
+)
 
 urlpatterns = [
     # GET /api/slots/?doctor=1&service=2&date=2026-12-12 ← ساعت‌های خالی
@@ -8,4 +13,19 @@ urlpatterns = [
 
     # GET و POST /api/appointments/ ← نوبت‌های من و ثبت نوبت جدید
     path("appointments/", AppointmentListCreateView.as_view(), name="appointments"),
+
+    # POST /api/appointments/5/cancel/ ← لغو نوبت شماره‌ی ۵
+    # <int:pk> یعنی «یک عدد صحیح را بگیر و با اسم pk به ویو بده»
+    path(
+        "appointments/<int:pk>/cancel/",
+        AppointmentCancelView.as_view(),
+        name="appointment-cancel",
+    ),
+
+    # POST /api/appointments/5/reschedule/ ← انتقال نوبت شماره‌ی ۵ به ساعت دیگر
+    path(
+        "appointments/<int:pk>/reschedule/",
+        AppointmentRescheduleView.as_view(),
+        name="appointment-reschedule",
+    ),
 ]
