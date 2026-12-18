@@ -1,7 +1,16 @@
+from django.db.models import Q
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import generics, permissions
 
 from .models import User
-from .serializers import RegisterSerializer, UserSerializer
+from .permissions import IsReceptionist
+from .serializers import (
+    PatientCreateSerializer,
+    PatientSerializer,
+    RegisterSerializer,
+    UserSerializer,
+)
 
 
 class RegisterView(generics.CreateAPIView):
@@ -12,7 +21,6 @@ class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
 
     # ثبت‌نام باید برای همه باز باشد، حتی کسانی که هنوز وارد نشده‌اند
-    # (بدون این خط، تنظیم پیش‌فرض ما می‌گوید فقط کاربران واردشده اجازه دارند)
     permission_classes = [permissions.AllowAny]
 
 
@@ -20,7 +28,64 @@ class MeView(generics.RetrieveAPIView):
     # RetrieveAPIView یعنی فقط درخواست GET می‌گیرد و اطلاعات یک رکورد را برمی‌گرداند
     serializer_class = UserSerializer
 
-    # معمولاً ویوهای Retrieve از روی id توی آدرس رکورد را پیدا می‌کنند.
-    # اینجا آدرس id ندارد، پس خودمان می‌گوییم رکورد = کاربری که توکن او را فرستاده
+    # آدرس id ندارد، پس خودمان می‌گوییم رکورد = کاربری که توکن او را فرستاده
     def get_object(self):
         return self.request.user
+
+
+@extend_schema_view(
+    get=extend_schema(
+        summary="جستجوی بیمارها (منشی)",
+        description="فهرست بیمارها، حداکثر ۵۰ نتیجه. با پارامتر search روی نام، نام خانوادگی، تلفن و نام کاربری جستجو می‌کند.",
+        parameters=[
+            OpenApiParameter(
+                "search", OpenApiTypes.STR, OpenApiParameter.QUERY,
+                required=False, description="بخشی از نام، نام خانوادگی یا تلفن",
+            ),
+        ],
+    ),
+    post=extend_schema(
+        summary="ثبت بیمار جدید (منشی)",
+        description=(
+            "برای بیماری که حساب ندارد (مثلاً نوبت تلفنی). نام کاربری همان شماره‌ی تلفن است. "
+            "اگر رمز داده نشود، حساب ساخته می‌شود ولی بیمار فعلاً نمی‌تواند وارد شود."
+        ),
+    ),
+)
+class PatientListCreateView(generics.ListCreateAPIView):
+    """
+    GET  /api/patients/?search=...  ← جستجوی بیمار
+    POST /api/patients/             ← ساخت بیمار جدید
+    فقط منشی (و مدیر)
+    """
+
+    permission_classes = [IsReceptionist]
+
+    def get_serializer_class(self):
+        # برای ساخت، serializer ی ورودی؛ برای لیست، serializer ی نمایش
+        if self.request.method == "POST":
+            return PatientCreateSerializer
+        return PatientSerializer
+
+    def get_queryset(self):
+        # موقع ساخت مستندات Swagger درخواست واقعی نداریم، پس خالی برمی‌گردانیم
+        if getattr(self, "swagger_fake_view", False):
+            return User.objects.none()
+
+        # فقط کاربرانی که نقششان بیمار است، مرتب‌شده بر اساس نام خانوادگی
+        queryset = User.objects.filter(role=User.Role.PATIENT).order_by(
+            "last_name", "first_name", "id"
+        )
+
+        # اگر عبارت جستجو داده شده، روی چهار فیلد دنبالش می‌گردیم (icontains: بدون حساسیت به حروف)
+        term = self.request.query_params.get("search", "").strip()
+        if term:
+            queryset = queryset.filter(
+                Q(first_name__icontains=term)
+                | Q(last_name__icontains=term)
+                | Q(phone__icontains=term)
+                | Q(username__icontains=term)
+            )
+
+        # برای اینکه جواب سنگین نشود، حداکثر ۵۰ نتیجه
+        return queryset[:50]

@@ -11,7 +11,7 @@ from .models import Appointment
 # فاصله‌ی شروع نوبت‌ها: هر ۳۰ دقیقه یک ساعت شروع پیشنهاد می‌شود
 SLOT_STEP_MINUTES = 30
 
-# مهلت لغو یا تغییر: نوبت فقط تا این‌قدر قبل از شروعش قابل تغییر است
+# مهلت لغو یا تغییر برای بیمار: نوبت فقط تا این‌قدر قبل از شروعش قابل تغییر است
 MODIFY_DEADLINE = timedelta(hours=2)
 
 
@@ -90,33 +90,36 @@ def get_available_slots(doctor, service, day, exclude_appointment_id=None):
     return slots
 
 
-def _ensure_modifiable(appointment):
-    """چک می‌کند این نوبت هنوز اجازه‌ی لغو یا تغییر دارد یا نه."""
-    # نوبت لغوشده یا انجام‌شده دیگر قابل تغییر نیست
+def _ensure_modifiable(appointment, ignore_deadline=False):
+    """
+    چک می‌کند این نوبت هنوز اجازه‌ی لغو یا تغییر دارد یا نه.
+    ignore_deadline=True: مهلت ۲ ساعته را نادیده می‌گیرد (برای منشی و مدیر).
+    """
+    # نوبت لغوشده یا انجام‌شده دیگر قابل تغییر نیست (برای همه‌ی نقش‌ها)
     if appointment.status not in (
         Appointment.Status.PENDING,
         Appointment.Status.CONFIRMED,
     ):
         raise BookingError("فقط نوبت‌های در انتظار یا تأییدشده قابل تغییر هستند.")
 
-    # اگر کمتر از ۲ ساعت به شروع نوبت مانده (یا گذشته)، دیگر نمی‌شود
-    if appointment.start_at - timezone.now() < MODIFY_DEADLINE:
+    # اگر کمتر از ۲ ساعت به شروع نوبت مانده (یا گذشته)، بیمار دیگر نمی‌تواند
+    if not ignore_deadline and appointment.start_at - timezone.now() < MODIFY_DEADLINE:
         raise BookingError("لغو یا تغییر نوبت فقط تا ۲ ساعت قبل از شروع ممکن است.")
 
 
-def cancel_appointment(appointment):
+def cancel_appointment(appointment, ignore_deadline=False):
     """نوبت را لغو می‌کند (وضعیت را cancelled می‌گذارد، رکورد پاک نمی‌شود)."""
     with transaction.atomic():
         # نوبت را قفل می‌کنیم تا دو درخواست هم‌زمان روی آن تداخل نکنند
         appointment = Appointment.objects.select_for_update().get(pk=appointment.pk)
-        _ensure_modifiable(appointment)
+        _ensure_modifiable(appointment, ignore_deadline)
 
         appointment.status = Appointment.Status.CANCELLED
         appointment.save(update_fields=["status"])
         return appointment
 
 
-def reschedule_appointment(appointment, new_start):
+def reschedule_appointment(appointment, new_start, ignore_deadline=False):
     """نوبت را به یک ساعت خالی دیگر (همان دکتر و همان خدمت) منتقل می‌کند."""
     with transaction.atomic():
         # قفل ردیف دکتر: دو نفری که هم‌زمان یک ساعت را می‌خواهند، پشت‌سرهم پردازش می‌شوند
@@ -124,7 +127,7 @@ def reschedule_appointment(appointment, new_start):
         appointment = Appointment.objects.select_for_update().get(pk=appointment.pk)
 
         # مهلت و وضعیت نوبت فعلی را چک می‌کنیم
-        _ensure_modifiable(appointment)
+        _ensure_modifiable(appointment, ignore_deadline)
 
         # ساعت جدید باید جزو ساعت‌های خالی باشد؛ نوبت فعلیِ خودش را حساب نمی‌کنیم
         day = timezone.localtime(new_start).date()
@@ -140,4 +143,34 @@ def reschedule_appointment(appointment, new_start):
         # مدل خودش پایان نوبت را دوباره حساب می‌کند
         appointment.start_at = new_start
         appointment.save()
+        return appointment
+
+
+# مسیرهای مجاز تغییر وضعیت (لغو جدا و با تابع cancel_appointment انجام می‌شود)
+ALLOWED_STATUS_TRANSITIONS = {
+    Appointment.Status.PENDING: {Appointment.Status.CONFIRMED},
+    Appointment.Status.CONFIRMED: {Appointment.Status.COMPLETED},
+}
+
+
+def change_status(appointment, new_status):
+    """وضعیت نوبت را یک قدم جلو می‌برد (تأیید یا انجام‌شده)."""
+    with transaction.atomic():
+        # نوبت را قفل می‌کنیم تا دو تغییر هم‌زمان روی آن تداخل نکنند
+        appointment = Appointment.objects.select_for_update().get(pk=appointment.pk)
+
+        # فقط مسیرهای تعریف‌شده بالا مجازند؛ مثلاً از «در انتظار» مستقیم به «انجام‌شده» نمی‌شود
+        allowed = ALLOWED_STATUS_TRANSITIONS.get(appointment.status, set())
+        if new_status not in allowed:
+            raise BookingError("تغییر وضعیت از حالت فعلی به این حالت مجاز نیست.")
+
+        # نوبتی که هنوز شروع نشده نمی‌تواند «انجام‌شده» بشود
+        if (
+            new_status == Appointment.Status.COMPLETED
+            and appointment.start_at > timezone.now()
+        ):
+            raise BookingError("نوبتی که هنوز شروع نشده نمی‌تواند «انجام‌شده» شود.")
+
+        appointment.status = new_status
+        appointment.save(update_fields=["status"])
         return appointment
