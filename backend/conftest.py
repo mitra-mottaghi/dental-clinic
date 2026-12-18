@@ -19,6 +19,19 @@ def api_client():
 
 
 @pytest.fixture
+def client_for():
+    # یک «کارخانه»: با دادن هر کاربر، یک کلاینت تازه می‌دهد که انگار او واردشده است.
+    # force_authenticate توکن نمی‌سازد و مستقیم کاربر را می‌پذیراند.
+    # هر بار کلاینت جدید می‌سازد، پس چند کاربر می‌توانند توی یک تست کنار هم باشند
+    def make(user):
+        client = APIClient()
+        client.force_authenticate(user=user)
+        return client
+
+    return make
+
+
+@pytest.fixture
 def patient(db):
     # یک کاربر بیمار. پارامتر db یعنی این fixture به دیتابیس تستی نیاز دارد
     return User.objects.create_user(
@@ -32,11 +45,27 @@ def patient(db):
 
 @pytest.fixture
 def auth_client(api_client, patient):
-    # کلاینتی که انگار «سارا» واردشده است.
-    # force_authenticate توکن نمی‌سازد و مستقیم کاربر را می‌پذیراند،
-    # چون تست خودِ ورود را جداگانه می‌نویسیم
+    # کلاینتی که انگار «سارا» واردشده است
     api_client.force_authenticate(user=patient)
     return api_client
+
+
+@pytest.fixture
+def receptionist(db):
+    # یک کاربر با نقش منشی
+    return User.objects.create_user(
+        username="reception",
+        password="StrongPass123x",
+        first_name="نرگس",
+        last_name="احمدی",
+        role=User.Role.RECEPTIONIST,
+    )
+
+
+@pytest.fixture
+def receptionist_client(client_for, receptionist):
+    # کلاینتی که انگار منشی واردشده است
+    return client_for(receptionist)
 
 
 @pytest.fixture
@@ -48,7 +77,7 @@ def service(db):
 @pytest.fixture
 def future_day():
     # روزی که ۷ روز بعد از امروز است؛ چون ساعت‌های گذشته را نمی‌شود رزرو کرد،
-    # تاریخ ثابت می‌گذاریم تا تست‌ها یک ماه دیگر هم خراب نشوند
+    # تاریخ ثابت نمی‌گذاریم تا تست‌ها یک ماه دیگر هم خراب نشوند
     return timezone.localdate() + timedelta(days=7)
 
 
@@ -72,3 +101,9 @@ def doctor(db, service, future_day):
         end_time=time(13, 0),
     )
     return doctor
+
+
+@pytest.fixture
+def doctor_client(client_for, doctor):
+    # کلاینتی که انگار خودِ دکتر واردشده است
+    return client_for(doctor.user)
