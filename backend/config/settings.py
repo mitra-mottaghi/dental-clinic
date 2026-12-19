@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -86,12 +87,28 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# اگر متغیر DB_HOST تنظیم شده باشد (مثلاً داخل Docker یا CI) از PostgreSQL استفاده می‌کنیم.
+# اگر نه (اجرای محلی ساده)، مثل قبل از SQLite استفاده می‌شود.
+if os.getenv("DB_HOST"):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            # اسم دیتابیس، کاربر و رمز را از متغیرهای محیطی می‌خوانیم
+            # تا رمز واقعی توی کد و گیت نیاید
+            'NAME': os.environ["DB_NAME"],
+            'USER': os.environ["DB_USER"],
+            'PASSWORD': os.environ["DB_PASSWORD"],
+            'HOST': os.environ["DB_HOST"],
+            'PORT': os.getenv("DB_PORT", "5432"),
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 
 # Custom user model (must be set before the first migrate)
@@ -144,10 +161,11 @@ MAILERS = {
     },
 }
 
+
 # ---------------------------------------------------------------
 # تنظیمات REST framework و JWT
 # ---------------------------------------------------------------
-from datetime import timedelta
+
 REST_FRAMEWORK = {
     # به Django می‌گوید کاربر را از روی توکن JWT توی هدر Authorization تشخیص بده
     "DEFAULT_AUTHENTICATION_CLASSES": (
@@ -168,7 +186,8 @@ SIMPLE_JWT = {
     # توکن refresh عمر بلند دارد تا کاربر مجبور نباشد هر نیم‌ساعت رمز بزند
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
 }
-# عنوان و توضیحی که بالای صفحه‌ی مستندات نمایش داده می‌شود
+
+# عنوان و توضیحی که بالای صفحه‌ی مستندات (Swagger) نمایش داده می‌شود
 SPECTACULAR_SETTINGS = {
     "TITLE": "Dental Clinic Appointment API",
     "DESCRIPTION": "API نوبت‌دهی کلینیک دندانپزشکی: ثبت‌نام، ساعت‌های خالی و رزرو نوبت",
