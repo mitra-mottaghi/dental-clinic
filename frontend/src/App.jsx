@@ -1,24 +1,31 @@
 import { useEffect, useState } from 'react'
+import { api } from './api'
+import { AuthProvider, useAuth } from './AuthContext'
+import AuthPage from './AuthPage'
 
-// تابع کمکی: یک آدرس API را می‌خواند و JSON آن را برمی‌گرداند
-async function getJson(url) {
-  const response = await fetch(url)
-  if (!response.ok) {
-    throw new Error(`خطا در دریافت اطلاعات (${response.status})`)
-  }
-  return response.json()
+// اسم فارسی نقش‌ها برای نمایش
+const ROLE_LABELS = {
+  patient: 'بیمار',
+  doctor: 'دندانپزشک',
+  receptionist: 'منشی',
+  admin: 'مدیر',
 }
 
-export default function App() {
-  // سه حالت صفحه: خدمات، دکترها، و خطا (اگر چیزی خراب شد)
+// صفحه‌ی اصلی بعد از ورود
+function Home() {
+  const { user, logout } = useAuth()
+
   const [services, setServices] = useState([])
   const [doctors, setDoctors] = useState([])
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
-  // این کد یک بار، وقتی صفحه باز می‌شود اجرا می‌شود
+  // یک بار، وقتی صفحه باز می‌شود. لیست خدمات و دکترها عمومی است، پس auth: false
   useEffect(() => {
-    Promise.all([getJson('/api/services/'), getJson('/api/doctors/')])
+    Promise.all([
+      api('/api/services/', { auth: false }),
+      api('/api/doctors/', { auth: false }),
+    ])
       .then(([servicesData, doctorsData]) => {
         setServices(servicesData)
         setDoctors(doctorsData)
@@ -27,9 +34,22 @@ export default function App() {
       .finally(() => setLoading(false))
   }, [])
 
+  // اگر نام نداشت (مثلاً با نام کاربری ساخته شده)، نام کاربری را نشان می‌دهیم
+  const displayName = `${user.first_name} ${user.last_name}`.trim() || user.username
+
   return (
     <div className="page">
-      <h1 className="header">کلینیک دندانپزشکی</h1>
+      <div className="topbar">
+        <h1 className="header">کلینیک دندانپزشکی</h1>
+        <div className="user-box">
+          <span>
+            {displayName} <span className="badge">{ROLE_LABELS[user.role] ?? user.role}</span>
+          </span>
+          <button className="btn btn-ghost" onClick={logout}>
+            خروج
+          </button>
+        </div>
+      </div>
 
       {loading && <p className="muted">در حال بارگذاری...</p>}
       {error && <div className="error">{error}</div>}
@@ -58,5 +78,27 @@ export default function App() {
         </>
       )}
     </div>
+  )
+}
+
+// تصمیم می‌گیرد کدام صفحه نشان داده شود: بارگذاری، ورود یا صفحه‌ی اصلی
+function Shell() {
+  const { user, loading } = useAuth()
+
+  if (loading) {
+    return (
+      <div className="page">
+        <p className="muted">در حال بارگذاری...</p>
+      </div>
+    )
+  }
+  return user ? <Home /> : <AuthPage />
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Shell />
+    </AuthProvider>
   )
 }
