@@ -7,6 +7,7 @@
   --muted: #6b7c8a;
   --border: #d5e2ee;
   --card: #ffffff;
+  --green: #2e8b57;
   --radius: 12px;
 }
 
@@ -113,15 +114,15 @@ body {
 }
 
 .btn:disabled {
-  opacity: 0.6;
-  cursor: wait;
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .btn-ghost {
   background: transparent;
   color: var(--blue-dark);
   border: 1px solid var(--border);
-  padding: 6px 14px;
+  padding: 8px 16px;
 }
 
 /* صفحه‌ی ورود و ثبت‌نام */
@@ -181,4 +182,205 @@ body {
 .field input:focus {
   outline: 2px solid var(--blue);
   border-color: var(--blue);
+}
+
+/* ---------- فرم رزرو نوبت ---------- */
+
+/* نوار مرحله‌ها */
+.stepper {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  list-style: none;
+  margin: 16px 0 8px;
+  padding: 0;
+}
+
+.step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.step-number {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  border: 2px solid var(--border);
+  font-size: 14px;
+}
+
+.step.active {
+  color: var(--blue-dark);
+  font-weight: 700;
+}
+
+.step.active .step-number {
+  background: var(--blue-dark);
+  border-color: var(--blue-dark);
+  color: #fff;
+}
+
+.step.done .step-number {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+/* خلاصه‌ی انتخاب‌ها به‌صورت برچسب‌های کوچک */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.chip {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--blue-dark);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+/* کارت‌های قابل‌کلیک (خدمت و پزشک) */
+.choice {
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  width: 100%;
+  color: inherit;
+}
+
+.choice:hover {
+  border-color: var(--blue);
+  box-shadow: 0 2px 8px rgba(47, 111, 168, 0.12);
+}
+
+/* نوار انتخاب روز (در موبایل افقی اسکرول می‌شود) */
+.date-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.date-btn {
+  flex: 0 0 auto;
+  min-width: 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-family: inherit;
+  font-size: 14px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 8px;
+  cursor: pointer;
+}
+
+.date-btn strong {
+  font-size: 20px;
+}
+
+.date-btn.selected {
+  background: var(--blue-dark);
+  border-color: var(--blue-dark);
+  color: #fff;
+}
+
+.date-btn.selected .muted {
+  color: #dbe9f6;
+}
+
+/* ساعت‌های خالی */
+.slots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 8px;
+}
+
+.slot-btn {
+  font-family: inherit;
+  font-size: 15px;
+  background: var(--card);
+  color: var(--blue-dark);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+  cursor: pointer;
+}
+
+.slot-btn:hover {
+  border-color: var(--blue);
+}
+
+.slot-btn.selected {
+  background: var(--blue-dark);
+  border-color: var(--blue-dark);
+  color: #fff;
+}
+
+/* دکمه‌های بازگشت و ادامه */
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+/* لیست خلاصه (برچسب و مقدار کنار هم) */
+.summary-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.summary-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.summary-list li:last-child {
+  border-bottom: 0;
+}
+
+/* صفحه‌ی موفقیت */
+.success {
+  max-width: 480px;
+  margin: 24px auto 0;
+  text-align: center;
+}
+
+.success h2 {
+  color: var(--green);
+}
+
+.success .summary-list {
+  text-align: start;
+}
+
+.success .btn {
+  margin-top: 8px;
+}
+
+@media (max-width: 520px) {
+  .step-label {
+    font-size: 11px;
+  }
 }
