@@ -1,0 +1,89 @@
+/* ---------- صفحه‌ی «نوبت‌های من» ---------- */
+
+/* فاصله‌ی کارت‌های نوبت از هم */
+.appt-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.appt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.appt-time {
+  margin: 10px 0 4px;
+  font-weight: 700;
+}
+
+/* برچسب وضعیت نوبت: برای هر وضعیت یک رنگ */
+.status {
+  flex: 0 0 auto;
+  font-size: 13px;
+  border-radius: 999px;
+  padding: 3px 12px;
+  border: 1px solid transparent;
+}
+
+.status-pending {
+  background: #fff6e0;
+  color: #8a6100;
+  border-color: #f2dfa6;
+}
+
+.status-confirmed {
+  background: #e5f5ec;
+  color: var(--green);
+  border-color: #bfe3cd;
+}
+
+.status-cancelled {
+  background: #f0f2f4;
+  color: var(--muted);
+  border-color: var(--border);
+}
+
+.status-completed {
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+  border-color: var(--border);
+}
+
+/* ردیف دکمه‌های هر نوبت */
+.actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* دکمه‌ی لغو: قرمز کم‌رنگ تا با بقیه فرق داشته باشد */
+.btn-danger {
+  background: #fdecec;
+  color: #a33;
+  border: 1px solid #f3c6c6;
+}
+
+/* کادر بازشونده‌ی لغو یا تغییر ساعت داخل کارت نوبت */
+.appt-panel {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+}
+
+.appt-panel .section-title {
+  margin-top: 0;
+}
+
+/* پیام موفقیت کوچک داخل کارت */
+.notice {
+  background: #e5f5ec;
+  color: var(--green);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  margin-top: 8px;
+  font-size: 14px;
+}

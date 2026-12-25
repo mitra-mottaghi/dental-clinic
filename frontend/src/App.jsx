@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { AuthProvider, useAuth } from './AuthContext'
 import AuthPage from './AuthPage'
 import BookingPage from './BookingPage'
+import MyAppointments from './MyAppointments'
 
 // اسم فارسی نقش‌ها برای نمایش
 const ROLE_LABELS = {
@@ -8,6 +10,34 @@ const ROLE_LABELS = {
   doctor: 'دندانپزشک',
   receptionist: 'منشی',
   admin: 'مدیر',
+}
+
+// صفحه‌ی بیمار: دو تب، «رزرو نوبت» و «نوبت‌های من».
+// با عوض کردن تب، کامپوننت قبلی بسته می‌شود و تب جدید لیستش را تازه از سرور می‌گیرد
+function PatientArea() {
+  const [tab, setTab] = useState('book') // 'book' یا 'mine'
+
+  return (
+    <>
+      <div className="tabs">
+        <button
+          type="button"
+          className={tab === 'book' ? 'tab active' : 'tab'}
+          onClick={() => setTab('book')}
+        >
+          رزرو نوبت
+        </button>
+        <button
+          type="button"
+          className={tab === 'mine' ? 'tab active' : 'tab'}
+          onClick={() => setTab('mine')}
+        >
+          نوبت‌های من
+        </button>
+      </div>
+      {tab === 'book' ? <BookingPage /> : <MyAppointments />}
+    </>
+  )
 }
 
 // صفحه‌ی اصلی بعد از ورود
@@ -31,9 +61,9 @@ function Home() {
         </div>
       </div>
 
-      {/* فرم رزرو فقط برای بیمار است؛ پنل منشی و دکتر در قدم‌های بعد ساخته می‌شود */}
+      {/* بخش بیمار آماده است؛ پنل منشی و دکتر در قدم‌های بعد ساخته می‌شود */}
       {user.role === 'patient' ? (
-        <BookingPage />
+        <PatientArea />
       ) : (
         <div className="card">
           <p>
