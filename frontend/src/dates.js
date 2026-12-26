@@ -26,17 +26,26 @@ export function toIsoDate(date) {
   return `${y}-${m}-${d}`
 }
 
-// لیست «چند روز آینده» برای نوار انتخاب تاریخ؛ از فردا شروع می‌شود.
+// لیست روزها از startOffset روز بعد از امروز (۰ = امروز، ۱ = فردا) به تعداد count.
 // هر روز: مقدار میلادی برای API و متن‌های شمسی برای نمایش
-export function nextDays(count = 14) {
+export function daysFrom(startOffset, count) {
   const days = []
   const today = new Date()
-  for (let i = 1; i <= count; i += 1) {
-    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i)
+  for (let i = 0; i < count; i += 1) {
+    const date = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() + startOffset + i,
+    )
     const { weekday, day, month } = jalaliParts(date)
     days.push({ iso: toIsoDate(date), weekday, day, month })
   }
   return days
+}
+
+// «چند روز آینده» برای رزرو بیمار؛ از فردا شروع می‌شود
+export function nextDays(count = 14) {
+  return daysFrom(1, count)
 }
 
 // «یکشنبه ۲۹ آذر ۱۴۰۵» از روی یک رشته‌ی میلادی YYYY-MM-DD
