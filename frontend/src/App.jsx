@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './AuthContext'
 import AuthPage from './AuthPage'
 import BookingPage from './BookingPage'
 import MyAppointments from './MyAppointments'
+import StaffAppointments from './StaffAppointments'
 
 // اسم فارسی نقش‌ها برای نمایش
 const ROLE_LABELS = {
@@ -47,6 +48,9 @@ function Home() {
   // اگر نام نداشت (مثلاً با نام کاربری ساخته شده)، نام کاربری را نشان می‌دهیم
   const displayName = `${user.first_name} ${user.last_name}`.trim() || user.username
 
+  // دکتر، منشی و مدیر همه لیست نوبت‌ها را می‌بینند؛ سرور بر اساس نقش، فقط نوبت‌های مجاز را می‌دهد
+  const isStaff = ['doctor', 'receptionist', 'admin'].includes(user.role)
+
   return (
     <div className="page">
       <div className="topbar">
@@ -61,17 +65,8 @@ function Home() {
         </div>
       </div>
 
-      {/* بخش بیمار آماده است؛ پنل منشی و دکتر در قدم‌های بعد ساخته می‌شود */}
-      {user.role === 'patient' ? (
-        <PatientArea />
-      ) : (
-        <div className="card">
-          <p>
-            پنل {ROLE_LABELS[user.role] ?? user.role} به‌زودی اضافه می‌شود. فعلاً این بخش فقط برای
-            بیماران فعال است.
-          </p>
-        </div>
-      )}
+      {user.role === 'patient' && <PatientArea />}
+      {isStaff && <StaffAppointments />}
     </div>
   )
 }

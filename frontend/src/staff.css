@@ -1,0 +1,36 @@
+/* ---------- پنل دکتر و منشی ---------- */
+
+/* ردیف فیلترها (وضعیت و تعداد) */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+/* لیست کشویی */
+.select {
+  font-family: inherit;
+  font-size: 15px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--text);
+}
+
+/* دکمه‌ی «همه» در نوار روزها هم‌قد بقیه می‌ماند */
+.date-btn.all {
+  justify-content: center;
+}
+
+/* دکمه‌ی سبز برای کارهای مثبت مثل «تأیید» */
+.btn-ok {
+  background: var(--green);
+}
+
+/* نام بیمار توی کارت نوبت */
+.patient-name {
+  font-weight: 700;
+}
