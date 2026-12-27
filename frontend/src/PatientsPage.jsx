@@ -1,19 +1,13 @@
 import { useEffect, useState } from 'react'
 import { api } from './api'
+import { toEnglishDigits } from './digits'
 import './appointments.css'
 import './patients.css'
 
-// ارقام فارسی و عربی را به انگلیسی تبدیل می‌کند.
-// منشی ممکن است شماره را با کیبورد فارسی بزند و سرور نام کاربری را همان شماره می‌گذارد
-function toEnglishDigits(text) {
-  return text
-    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
-    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
-}
-
 const EMPTY_FORM = { first_name: '', last_name: '', phone: '' }
 
-export default function PatientsPage() {
+// onBook: اگر داده شود، کنار هر بیمار دکمه‌ی «ثبت نوبت» نشان داده می‌شود
+export default function PatientsPage({ onBook = null }) {
   // search: چیزی که کاربر تایپ کرده. term: همان بعد از ۳۰۰ میلی‌ثانیه مکث (برای درخواست)
   const [search, setSearch] = useState('')
   const [term, setTerm] = useState('')
@@ -184,6 +178,11 @@ export default function PatientsPage() {
               {`${patient.first_name} ${patient.last_name}`.trim() || patient.username}
             </strong>
             <span className="phone">{patient.phone || patient.username}</span>
+            {onBook && (
+              <button className="btn btn-ghost" onClick={() => onBook(patient)}>
+                ثبت نوبت
+              </button>
+            )}
           </div>
         ))}
       </div>

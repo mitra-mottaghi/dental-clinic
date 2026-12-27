@@ -5,6 +5,7 @@ import BookingPage from './BookingPage'
 import MyAppointments from './MyAppointments'
 import PatientsPage from './PatientsPage'
 import StaffAppointments from './StaffAppointments'
+import StaffBooking from './StaffBooking'
 
 // اسم فارسی نقش‌ها برای نمایش
 const ROLE_LABELS = {
@@ -43,13 +44,21 @@ function PatientArea() {
 }
 
 // صفحه‌ی دکتر و منشی.
-// دکتر فقط لیست نوبت‌های خودش را دارد؛ منشی و مدیر یک تب «بیماران» هم دارند
+// دکتر فقط لیست نوبت‌های خودش را دارد؛ منشی و مدیر سه تب دارند: نوبت‌ها، بیماران، ثبت نوبت
 function StaffArea() {
   const { user } = useAuth()
-  const [tab, setTab] = useState('appointments') // 'appointments' یا 'patients'
+  const [tab, setTab] = useState('appointments') // 'appointments' یا 'patients' یا 'book'
+  // بیماری که منشی برایش نوبت ثبت می‌کند؛ بین دو تب «بیماران» و «ثبت نوبت» مشترک است
+  const [bookPatient, setBookPatient] = useState(null)
   const isReception = user.role === 'receptionist' || user.role === 'admin'
 
   if (!isReception) return <StaffAppointments />
+
+  // دکمه‌ی «ثبت نوبت» کنار هر بیمار: او را انتخاب می‌کند و به تب ثبت نوبت می‌رود
+  function startBooking(patient) {
+    setBookPatient(patient)
+    setTab('book')
+  }
 
   return (
     <>
@@ -68,8 +77,19 @@ function StaffArea() {
         >
           بیماران
         </button>
+        <button
+          type="button"
+          className={tab === 'book' ? 'tab active' : 'tab'}
+          onClick={() => setTab('book')}
+        >
+          ثبت نوبت
+        </button>
       </div>
-      {tab === 'appointments' ? <StaffAppointments /> : <PatientsPage />}
+      {tab === 'appointments' && <StaffAppointments />}
+      {tab === 'patients' && <PatientsPage onBook={startBooking} />}
+      {tab === 'book' && (
+        <StaffBooking patient={bookPatient} onPatientChange={setBookPatient} />
+      )}
     </>
   )
 }
