@@ -1,0 +1,47 @@
+/* ---------- تب بیماران (منشی) ---------- */
+
+/* ردیف بالای صفحه: کادر جستجو و دکمه‌ی «بیمار جدید» */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.search-input {
+  flex: 1 1 240px;
+  font-family: inherit;
+  font-size: 15px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  color: var(--text);
+}
+
+.search-input:focus {
+  outline: 2px solid var(--blue);
+  border-color: var(--blue);
+}
+
+/* سه کادر فرم کنار هم (در صفحه‌ی کوچک زیر هم می‌روند) */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+/* هر ردیف بیمار توی لیست */
+.patient-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.patient-row .phone {
+  direction: ltr;
+  color: var(--muted);
+}

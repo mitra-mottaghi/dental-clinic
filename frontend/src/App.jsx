@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './AuthContext'
 import AuthPage from './AuthPage'
 import BookingPage from './BookingPage'
 import MyAppointments from './MyAppointments'
+import PatientsPage from './PatientsPage'
 import StaffAppointments from './StaffAppointments'
 
 // اسم فارسی نقش‌ها برای نمایش
@@ -41,6 +42,38 @@ function PatientArea() {
   )
 }
 
+// صفحه‌ی دکتر و منشی.
+// دکتر فقط لیست نوبت‌های خودش را دارد؛ منشی و مدیر یک تب «بیماران» هم دارند
+function StaffArea() {
+  const { user } = useAuth()
+  const [tab, setTab] = useState('appointments') // 'appointments' یا 'patients'
+  const isReception = user.role === 'receptionist' || user.role === 'admin'
+
+  if (!isReception) return <StaffAppointments />
+
+  return (
+    <>
+      <div className="tabs">
+        <button
+          type="button"
+          className={tab === 'appointments' ? 'tab active' : 'tab'}
+          onClick={() => setTab('appointments')}
+        >
+          نوبت‌ها
+        </button>
+        <button
+          type="button"
+          className={tab === 'patients' ? 'tab active' : 'tab'}
+          onClick={() => setTab('patients')}
+        >
+          بیماران
+        </button>
+      </div>
+      {tab === 'appointments' ? <StaffAppointments /> : <PatientsPage />}
+    </>
+  )
+}
+
 // صفحه‌ی اصلی بعد از ورود
 function Home() {
   const { user, logout } = useAuth()
@@ -66,7 +99,7 @@ function Home() {
       </div>
 
       {user.role === 'patient' && <PatientArea />}
-      {isStaff && <StaffAppointments />}
+      {isStaff && <StaffArea />}
     </div>
   )
 }
