@@ -6,8 +6,23 @@ import { formatDateTime, formatJalali, nextDays } from './dates'
 // عنوان مرحله‌ها در نوار بالای فرم
 const STEPS = ['خدمت', 'پزشک', 'تاریخ و ساعت', 'اطلاعات بیمار', 'تأیید']
 
-export default function BookingPage() {
+// وضعیتی که بعد از ثبت نشان می‌دهیم: نوبت بیمار «در انتظار» است و نوبت منشی «تأییدشده»
+const STATUS_LABELS = {
+  pending: 'در انتظار تأیید کلینیک',
+  confirmed: 'تأییدشده',
+  cancelled: 'لغوشده',
+  completed: 'انجام‌شده',
+}
+
+// patient: اگر منشی نوبت را برای یک بیمار می‌گیرد، همان بیمار اینجا داده می‌شود.
+//          اگر داده نشود، نوبت برای خودِ کاربر واردشده (بیمار) گرفته می‌شود.
+// onFinish: اگر داده شود، بعد از ثبت دکمه‌ی «انتخاب بیمار دیگر» نشان داده می‌شود
+export default function BookingPage({ patient = null, onFinish = null }) {
   const { user } = useAuth()
+
+  // کسی که نوبت برای او گرفته می‌شود: بیمارِ انتخاب‌شده توسط منشی، یا خودِ کاربر
+  const subject = patient ?? user
+  const displayName = `${subject.first_name} ${subject.last_name}`.trim() || subject.username
 
   // ۱۴ روز آینده برای نوار انتخاب تاریخ؛ فقط یک بار ساخته می‌شود
   const [days] = useState(() => nextDays(14))
@@ -120,10 +135,12 @@ export default function BookingPage() {
     setError('')
     setBusy(true)
     try {
-      const result = await api('/api/appointments/', {
-        method: 'POST',
-        body: { doctor: doctor.id, service: service.id, start_at: slot.start },
-      })
+      const body = { doctor: doctor.id, service: service.id, start_at: slot.start }
+      // وقتی منشی برای یک بیمار نوبت می‌گیرد، شناسه‌ی او را هم می‌فرستیم.
+      // برای بیمارِ واردشده لازم نیست، چون سرور خودش او را می‌شناسد
+      if (patient) body.patient = patient.id
+
+      const result = await api('/api/appointments/', { method: 'POST', body })
       setBooked(result)
     } catch (err) {
       setError(err.message)
@@ -138,7 +155,7 @@ export default function BookingPage() {
     }
   }
 
-  // شروع دوباره برای گرفتن نوبت دیگر
+  // شروع دوباره برای گرفتن نوبت دیگر (برای همان بیمار)
   function reset() {
     setStep(1)
     setService(null)
@@ -153,8 +170,14 @@ export default function BookingPage() {
   if (booked) {
     return (
       <div className="card success">
-        <h2>نوبت شما ثبت شد ✓</h2>
+        <h2>نوبت ثبت شد ✓</h2>
         <ul className="summary-list">
+          {patient && (
+            <li>
+              <span className="muted">بیمار</span>
+              <strong>{booked.patient_name}</strong>
+            </li>
+          )}
           <li>
             <span className="muted">خدمت</span>
             <strong>{booked.service_name}</strong>
@@ -169,17 +192,22 @@ export default function BookingPage() {
           </li>
           <li>
             <span className="muted">وضعیت</span>
-            <strong>در انتظار تأیید کلینیک</strong>
+            <strong>{STATUS_LABELS[booked.status] ?? booked.status}</strong>
           </li>
         </ul>
-        <button className="btn" onClick={reset}>
-          گرفتن نوبت دیگر
-        </button>
+        <div className="actions-row" style={{ justifyContent: 'center' }}>
+          <button className="btn" onClick={reset}>
+            گرفتن نوبت دیگر
+          </button>
+          {onFinish && (
+            <button className="btn btn-ghost" onClick={onFinish}>
+              انتخاب بیمار دیگر
+            </button>
+          )}
+        </div>
       </div>
     )
   }
-
-  const displayName = `${user.first_name} ${user.last_name}`.trim() || user.username
 
   return (
     <div>
@@ -328,10 +356,14 @@ export default function BookingPage() {
               </li>
               <li>
                 <span className="muted">تلفن</span>
-                <strong dir="ltr">{user.phone || 'ثبت نشده'}</strong>
+                <strong dir="ltr">{subject.phone || 'ثبت نشده'}</strong>
               </li>
             </ul>
-            <p className="muted">این اطلاعات از حساب کاربری شما خوانده شده است.</p>
+            <p className="muted">
+              {patient
+                ? 'این اطلاعات از پرونده‌ی بیمار خوانده شده است.'
+                : 'این اطلاعات از حساب کاربری شما خوانده شده است.'}
+            </p>
           </div>
           <div className="actions">
             <button className="btn btn-ghost" onClick={() => goTo(3)}>
