@@ -84,3 +84,44 @@ class PatientCreateSerializer(serializers.ModelSerializer):
         user.set_password(password or validated_data["phone"])
         user.save()
         return user
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    # رمز فعلی را می‌خواهیم تا اگر کسی پشت کامپیوتر باز مانده‌ی دیگری نشست، نتواند رمز را عوض کند
+    old_password = serializers.CharField(write_only=True)
+    new_password = serializers.CharField(write_only=True)
+
+    def validate_old_password(self, value):
+        # رمز فعلی باید درست باشد
+        user = self.context["request"].user
+        if not user.check_password(value):
+            raise serializers.ValidationError("رمز فعلی درست نیست.")
+        return value
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+        new = attrs["new_password"]
+
+        # رمز جدید نباید با رمز فعلی یکی باشد
+        if new == attrs["old_password"]:
+            raise serializers.ValidationError(
+                {"new_password": "رمز جدید باید با رمز فعلی فرق داشته باشد."}
+            )
+
+        # رمز جدید نباید برابر نام کاربری یا شماره‌ی تلفن باشد.
+        # (بیمارانی که منشی ثبت کرده، رمز اولیه‌شان همین است و باید یک رمز واقعی بگذارند)
+        if new in (user.username, user.phone):
+            raise serializers.ValidationError(
+                {"new_password": "رمز جدید نباید برابر نام کاربری یا شماره‌ی تلفن باشد."}
+            )
+
+        # همان چک قدرتی که برای ثبت‌نام داریم (طول، رمز رایج، فقط عدد و ...)
+        validate_password(new, user)
+        return attrs
+
+    def save(self, **kwargs):
+        user = self.context["request"].user
+        # set_password رمز را هش می‌کند
+        user.set_password(self.validated_data["new_password"])
+        user.save(update_fields=["password"])
+        return user

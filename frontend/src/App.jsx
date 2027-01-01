@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AuthProvider, useAuth } from './AuthContext'
 import AuthPage from './AuthPage'
 import BookingPage from './BookingPage'
+import ChangePasswordDialog from './ChangePasswordDialog'
 import MyAppointments from './MyAppointments'
 import PatientsPage from './PatientsPage'
 import StaffAppointments from './StaffAppointments'
@@ -97,6 +98,8 @@ function StaffArea() {
 // صفحه‌ی اصلی بعد از ورود
 function Home() {
   const { user, logout } = useAuth()
+  // پنجره‌ی تغییر رمز باز است یا نه
+  const [changingPassword, setChangingPassword] = useState(false)
 
   // اگر نام نداشت (مثلاً با نام کاربری ساخته شده)، نام کاربری را نشان می‌دهیم
   const displayName = `${user.first_name} ${user.last_name}`.trim() || user.username
@@ -112,6 +115,9 @@ function Home() {
           <span>
             {displayName} <span className="badge">{ROLE_LABELS[user.role] ?? user.role}</span>
           </span>
+          <button className="btn btn-ghost" onClick={() => setChangingPassword(true)}>
+            تغییر رمز
+          </button>
           <button className="btn btn-ghost" onClick={logout}>
             خروج
           </button>
@@ -120,6 +126,8 @@ function Home() {
 
       {user.role === 'patient' && <PatientArea />}
       {isStaff && <StaffArea />}
+
+      {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
     </div>
   )
 }

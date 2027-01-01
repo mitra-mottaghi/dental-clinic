@@ -1,0 +1,25 @@
+/* ---------- پنجره‌ی تغییر رمز ---------- */
+
+/* پرده‌ی نیمه‌شفاف پشت پنجره که کل صفحه را می‌پوشاند */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(36, 50, 63, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 50;
+}
+
+/* خود پنجره */
+.dialog {
+  width: 100%;
+  max-width: 420px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.dialog h3 {
+  margin-top: 0;
+  font-size: 18px;
+}

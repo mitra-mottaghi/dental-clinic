@@ -2,10 +2,13 @@ from django.db.models import Q
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import generics, permissions
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from .models import User
 from .permissions import IsReceptionist
 from .serializers import (
+    ChangePasswordSerializer,
     PatientCreateSerializer,
     PatientSerializer,
     RegisterSerializer,
@@ -31,6 +34,28 @@ class MeView(generics.RetrieveAPIView):
     # آدرس id ندارد، پس خودمان می‌گوییم رکورد = کاربری که توکن او را فرستاده
     def get_object(self):
         return self.request.user
+
+
+class ChangePasswordView(APIView):
+    """POST /api/auth/change-password/ ← تغییر رمز کاربر واردشده (همه‌ی نقش‌ها)"""
+
+    # دسترسی: فقط کاربر واردشده (تنظیم پیش‌فرض پروژه)
+
+    @extend_schema(
+        summary="تغییر رمز عبور",
+        description=(
+            "رمز کاربر واردشده را عوض می‌کند. رمز فعلی الزامی است. رمز جدید باید با رمز فعلی، "
+            "نام کاربری و شماره‌ی تلفن فرق داشته باشد و چک قدرت رمز را رد کند. "
+            "توکن‌های قبلی تا پایان عمرشان معتبر می‌مانند."
+        ),
+        request=ChangePasswordSerializer,
+        responses={200: OpenApiTypes.OBJECT, 400: OpenApiTypes.OBJECT},
+    )
+    def post(self, request):
+        serializer = ChangePasswordSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response({"detail": "رمز عبور با موفقیت عوض شد."})
 
 
 @extend_schema_view(
