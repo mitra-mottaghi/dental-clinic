@@ -36,15 +36,31 @@ def test_seed_demo_is_idempotent():
     assert Appointment.objects.count() == 6
 
 
-def test_demo_users_can_login(api_client):
+def test_demo_staff_can_login(api_client):
     call_command("seed_demo")
 
-    # نقش‌های مختلف دمو باید با همان رمز مشترک وارد شوند
-    for username in ("demo_reception", "demo_dr_alavi", "09120000001"):
+    # منشی و دکتر دمو با رمز مشترک دمو وارد می‌شوند
+    for username in ("demo_reception", "demo_dr_alavi"):
         response = api_client.post(
             LOGIN_URL, {"username": username, "password": DEMO_PASSWORD}
         )
         assert response.status_code == 200, username
+
+
+def test_demo_patients_login_with_phone_as_password(api_client):
+    call_command("seed_demo")
+
+    # رمز بیمارهای دمو همان شماره‌ی تلفنشان (و نام کاربری‌شان) است
+    response = api_client.post(
+        LOGIN_URL, {"username": "09120000001", "password": "09120000001"}
+    )
+    assert response.status_code == 200
+
+    # و رمز مشترک دمو دیگر برای بیمار کار نمی‌کند
+    response = api_client.post(
+        LOGIN_URL, {"username": "09120000001", "password": DEMO_PASSWORD}
+    )
+    assert response.status_code == 401
 
 
 def test_demo_slots_are_actually_booked(api_client):

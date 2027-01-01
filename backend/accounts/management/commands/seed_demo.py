@@ -8,7 +8,8 @@ from accounts.models import User
 from appointments.models import Appointment
 from clinic.models import Doctor, Service, WorkingHours
 
-# رمز همه‌ی کاربران دمو. فقط برای نمایش پروژه است، نه استفاده‌ی واقعی
+# رمز دکترها و منشی دمو. فقط برای نمایش پروژه است، نه استفاده‌ی واقعی.
+# رمز بیمارهای دمو همان شماره‌ی تلفن خودشان است (پایین‌تر در make_user)
 DEMO_PASSWORD = "DemoPass12345x"
 
 # خدمت‌ها: (نام، مدت به دقیقه)
@@ -39,7 +40,7 @@ DOCTORS = [
     ),
 ]
 
-# بیمارها: (نام، نام خانوادگی، شماره‌ی تلفن). نام کاربری هر بیمار همان تلفنش است
+# بیمارها: (نام، نام خانوادگی، شماره‌ی تلفن). نام کاربری و رمز هر بیمار همان تلفنش است
 PATIENTS = [
     ("علی", "کریمی", "09120000001"),
     ("زهرا", "احمدی", "09120000002"),
@@ -49,7 +50,7 @@ PATIENTS = [
 ]
 
 
-def make_user(username, first_name, last_name, role, phone=""):
+def make_user(username, first_name, last_name, role, phone="", password=DEMO_PASSWORD):
     # اگر این کاربر از قبل هست، دوباره نمی‌سازیمش (برای اینکه اجرای مجدد بی‌خطر باشد)
     user, created = User.objects.get_or_create(
         username=username,
@@ -62,7 +63,7 @@ def make_user(username, first_name, last_name, role, phone=""):
     )
     if created:
         # رمز باید با set_password هش شود، نه مستقیم ذخیره
-        user.set_password(DEMO_PASSWORD)
+        user.set_password(password)
         user.save()
     return user, created
 
@@ -110,10 +111,13 @@ class Command(BaseCommand):
         # --- منشی ---
         make_user("demo_reception", "نرگس", "احمدی", User.Role.RECEPTIONIST)
 
-        # --- بیمارها (نام کاربری = شماره‌ی تلفن، مثل بیماری که منشی ثبت می‌کند) ---
+        # --- بیمارها: نام کاربری = شماره‌ی تلفن و رمز هم همان شماره‌ی تلفن،
+        # مثل بیماری که منشی ثبت می‌کند ---
         patients = []
         for first, last, phone in PATIENTS:
-            user, _ = make_user(phone, first, last, User.Role.PATIENT, phone=phone)
+            user, _ = make_user(
+                phone, first, last, User.Role.PATIENT, phone=phone, password=phone
+            )
             patients.append(user)
 
         # --- چند نوبت آینده ---
@@ -159,4 +163,5 @@ class Command(BaseCommand):
             f"بیمارها: {User.objects.filter(role=User.Role.PATIENT).count()} | "
             f"نوبت‌های تازه‌ساخته: {created_appointments}"
         )
-        self.stdout.write(f"رمز همه‌ی کاربران دمو: {DEMO_PASSWORD}")
+        self.stdout.write(f"رمز دکترها و منشی دمو: {DEMO_PASSWORD}")
+        self.stdout.write("رمز هر بیمار دمو: همان شماره‌ی تلفنش")
