@@ -1,11 +1,11 @@
 from django.urls import path
 
-# این دو ویو از کتابخانه‌ی simplejwt هستند و خودمان ننوشتیم‌شان:
+# این دو ویو از کتابخانه‌ی simplejwt هستند و خودمان ننوشته‌ایم‌شان:
 # TokenObtainPairView: نام کاربری و رمز می‌گیرد و دو توکن (access و refresh) برمی‌گرداند
 # TokenRefreshView: با refresh یک access جدید می‌دهد، بدون اینکه کاربر دوباره رمز بزند
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
-from .views import MeView, RegisterView
+from .views import ChangePasswordView, MeView, RegisterView
 
 # هر path سه چیز دارد: آدرس، ویوی مربوطه، و یک اسم برای ارجاع در جاهای دیگر
 urlpatterns = [
@@ -20,4 +20,7 @@ urlpatterns = [
 
     # اطلاعات کاربر واردشده: GET به /api/auth/me/ (با توکن)
     path("me/", MeView.as_view(), name="me"),
+
+    # تغییر رمز: POST به /api/auth/change-password/ (با توکن)
+    path("change-password/", ChangePasswordView.as_view(), name="change-password"),
 ]
