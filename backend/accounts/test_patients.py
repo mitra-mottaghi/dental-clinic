@@ -17,7 +17,9 @@ NEW_PATIENT = {
 
 # --------------------------- ساخت بیمار جدید ---------------------------
 
-def test_receptionist_creates_patient_without_password(receptionist_client):
+def test_receptionist_creates_patient_with_phone_as_default_password(
+    receptionist_client, api_client
+):
     response = receptionist_client.post(PATIENTS_URL, NEW_PATIENT, format="json")
 
     assert response.status_code == 201
@@ -29,8 +31,15 @@ def test_receptionist_creates_patient_without_password(receptionist_client):
     user = User.objects.get(phone="09121111111")
     # نقش همیشه بیمار است
     assert user.role == User.Role.PATIENT
-    # رمز نداده‌ایم، پس حساب ساخته شده ولی نمی‌شود با آن وارد شد
-    assert not user.has_usable_password()
+    # رمز نداده‌ایم، پس رمز اولیه همان شماره‌ی تلفن است
+    assert user.check_password("09121111111")
+
+    # و بیمار واقعاً می‌تواند با نام کاربری و رمز برابر با تلفن وارد شود
+    login = api_client.post(
+        LOGIN_URL, {"username": "09121111111", "password": "09121111111"}
+    )
+    assert login.status_code == 200
+    assert "access" in login.data
 
 
 def test_created_patient_with_password_can_login(receptionist_client, api_client):
@@ -43,6 +52,17 @@ def test_created_patient_with_password_can_login(receptionist_client, api_client
     )
     assert response.status_code == 200
     assert "access" in response.data
+
+
+def test_explicit_password_replaces_phone_password(receptionist_client, api_client):
+    data = {**NEW_PATIENT, "password": "StrongPass123x"}
+    receptionist_client.post(PATIENTS_URL, data, format="json")
+
+    # وقتی منشی رمز داده، رمز «برابر تلفن» دیگر کار نمی‌کند
+    response = api_client.post(
+        LOGIN_URL, {"username": "09121111111", "password": "09121111111"}
+    )
+    assert response.status_code == 401
 
 
 def test_duplicate_phone_is_rejected(receptionist_client):
@@ -66,7 +86,8 @@ def test_missing_last_name_is_rejected(receptionist_client):
     assert receptionist_client.post(PATIENTS_URL, data, format="json").status_code == 400
 
 
-def test_weak_password_is_rejected(receptionist_client):
+def test_weak_explicit_password_is_rejected(receptionist_client):
+    # رمزی که منشی خودش می‌دهد همچنان چک قدرت می‌شود
     data = {**NEW_PATIENT, "password": "123"}
     assert receptionist_client.post(PATIENTS_URL, data, format="json").status_code == 400
     assert not User.objects.filter(phone="09121111111").exists()

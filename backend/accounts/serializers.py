@@ -35,7 +35,7 @@ class PatientSerializer(serializers.ModelSerializer):
 
 class PatientCreateSerializer(serializers.ModelSerializer):
     # رمز اختیاری است. write_only یعنی هیچ‌وقت توی جواب برنمی‌گردد.
-    # allow_blank: منشی می‌تواند خالی بگذارد (بیماری که تلفنی نوبت می‌گیرد رمز لازم ندارد)
+    # اگر منشی رمز ندهد، رمز اولیه‌ی بیمار همان شماره‌ی تلفنش می‌شود (در create)
     password = serializers.CharField(
         write_only=True,
         required=False,
@@ -78,10 +78,9 @@ class PatientCreateSerializer(serializers.ModelSerializer):
             role=User.Role.PATIENT,            # نقش همیشه بیمار است
             **validated_data,
         )
-        if password:
-            user.set_password(password)  # رمز هش‌شده ذخیره می‌شود
-        else:
-            # بدون رمز: حساب ساخته می‌شود ولی نمی‌شود با آن وارد شد
-            user.set_unusable_password()
+        # اگر منشی رمز نداده، رمز اولیه همان شماره‌ی تلفن است. این رمز عمداً از چک قدرت
+        # رد نمی‌شود (چون شماره‌ی تلفن همیشه آن را رد می‌کند)؛ رمزی که منشی خودش بدهد
+        # همچنان چک می‌شود. set_password رمز را هش می‌کند
+        user.set_password(password or validated_data["phone"])
         user.save()
         return user

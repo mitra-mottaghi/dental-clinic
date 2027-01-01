@@ -4,7 +4,7 @@ import { toEnglishDigits } from './digits'
 import './appointments.css'
 import './patients.css'
 
-const EMPTY_FORM = { first_name: '', last_name: '', phone: '' }
+const EMPTY_FORM = { first_name: '', last_name: '', phone: '', password: '' }
 
 // onBook: اگر داده شود، کنار هر بیمار دکمه‌ی «ثبت نوبت» نشان داده می‌شود
 export default function PatientsPage({ onBook = null }) {
@@ -75,16 +75,21 @@ export default function PatientsPage({ onBook = null }) {
     setFormError('')
     setBusy(true)
     try {
-      const created = await api('/api/patients/', {
-        method: 'POST',
-        body: {
-          first_name: form.first_name.trim(),
-          last_name: form.last_name.trim(),
-          phone: toEnglishDigits(form.phone.trim()),
-        },
-      })
+      const body = {
+        first_name: form.first_name.trim(),
+        last_name: form.last_name.trim(),
+        phone: toEnglishDigits(form.phone.trim()),
+      }
+      // رمز اختیاری است؛ اگر خالی بماند نمی‌فرستیمش تا سرور رمز پیش‌فرض (= تلفن) را بگذارد
+      if (form.password) body.password = form.password
+
+      const created = await api('/api/patients/', { method: 'POST', body })
+
+      const passwordText = form.password
+        ? 'با رمزی که وارد کردید.'
+        : 'رمز اولیه: همان شماره‌ی تلفن.'
       setNotice(
-        `بیمار «${created.first_name} ${created.last_name}» ثبت شد. نام کاربری: ${created.username}`,
+        `بیمار «${created.first_name} ${created.last_name}» ثبت شد. نام کاربری: ${created.username}. ${passwordText}`,
       )
       closeForm()
       // جستجو را روی شماره‌ی بیمار تازه می‌گذاریم تا همان را توی لیست ببینیم
@@ -144,10 +149,21 @@ export default function PatientsPage({ onBook = null }) {
                 onChange={update}
               />
             </label>
+            <label className="field">
+              <span>رمز عبور (اختیاری)</span>
+              <input
+                name="password"
+                type="password"
+                dir="ltr"
+                autoComplete="new-password"
+                value={form.password}
+                onChange={update}
+              />
+            </label>
           </div>
           <p className="muted">
-            نام کاربری بیمار همان شماره‌ی تلفن است. این حساب فعلاً رمز ندارد، پس بیمار خودش
-            نمی‌تواند وارد شود، ولی شما می‌توانید برایش نوبت ثبت کنید.
+            نام کاربری بیمار همان شماره‌ی تلفن است. اگر رمز وارد نکنید، رمز اولیه هم همان شماره‌ی
+            تلفن می‌شود. این رمز ضعیف است؛ بهتر است بیمار در اولین فرصت رمزش را عوض کند.
           </p>
           {formError && <div className="error">{formError}</div>}
           <div className="actions-row">
